@@ -34,7 +34,11 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
+      # Set the repository variable ANIVERSE_API_BASE_URL to build against a
+      # deployed Worker without editing sources. Unset -> gradle.properties.
       - name: Assemble debug APK
+        env:
+          ANIVERSE_API_BASE_URL: ${{ vars.ANIVERSE_API_BASE_URL }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
