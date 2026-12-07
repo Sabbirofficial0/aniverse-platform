@@ -13,11 +13,12 @@ val localProps = Properties().apply {
 }
 
 val apiBaseUrl: String = (
-    System.getenv("ANIVERSE_API_BASE_URL")
-        ?: localProps.getProperty("aniverse.api.base.url")
-        ?: (project.findProperty("aniverse.api.base.url") as? String)
-        ?: "https://api.aniverse.app/"
-    ).let { if (it.endsWith("/")) it else "$it/" }
+    listOfNotNull(
+        System.getenv("ANIVERSE_API_BASE_URL")?.takeIf { it.isNotBlank() },
+        localProps.getProperty("aniverse.api.base.url")?.takeIf { it.isNotBlank() },
+        (project.findProperty("aniverse.api.base.url") as? String)?.takeIf { it.isNotBlank() },
+    ).firstOrNull() ?: "https://api.aniverse.app/"
+).let { if (it.endsWith("/")) it else "$it/" }
 
 android {
     namespace = "com.aniverse.app"
