@@ -26,6 +26,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Pin the SDK components the app compiles against, independent of the
+      # runner image's preinstalled set.
+      - name: Android SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
