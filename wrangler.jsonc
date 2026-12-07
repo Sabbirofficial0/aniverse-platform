@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aniverse",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": ".output/server/index.mjs",
+  "assets": { "directory": ".output/public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aniverse-db",
+      // Replace with the ID shown in Cloudflare dashboard → Workers & Pages → D1 → aniverse-db
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,8 +1,0 @@
-# Copy to .dev.vars — never commit real values.
-TMDB_TOKEN=
-# Optional: relay endpoint that forwards AniList GraphQL requests.
-ANILIST_RELAY_URL=
-# Optional public app identifier (rate-limit buckets only, never a secret).
-APP_KEY=
-DEFAULT_REGION=US
-CACHE_TTL_FACTOR=1
