@@ -1,0 +1,8 @@
+# workerd (wrangler's runtime) has no Android build, so its postinstall cannot
+# run on this device. It is ignored here; `wrangler dev`/`deploy` must be run on
+# macOS/Linux x64 or arm64 (or in CI). Vitest only needs esbuild.
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  - workerd
+  - sharp
