@@ -26,12 +26,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Pin the SDK components the app compiles against, independent of the
-      # runner image's preinstalled set.
-      - uses: android-actions/setup-android@v3
-      - name: Android SDK
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-
+      # The ubuntu runner image ships the Android SDK (platforms 34–36 and
+      # matching build-tools), so no setup action is needed. `setup-android`
+      # is avoided: v3 calls `sdkmanager tools`, which no longer exists.
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
