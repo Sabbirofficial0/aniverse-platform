@@ -17,35 +17,34 @@ inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (th
 }
 
 /**
- * Single funnel for every backend call: unwraps the envelope, maps typed API
- * errors and transport failures into one shape the UI can render.
+ * Single funnel for every backend call: unwraps the Renime envelope, maps a
+ * failed `success` flag or a typed error into one shape the UI can render.
  */
 suspend fun <T> apiCall(block: suspend () -> Envelope<T>): ApiResult<T> =
     withContext(Dispatchers.IO) {
         try {
             val envelope = block()
-            val error = envelope.error
-            if (error != null) {
+            if (!envelope.success) {
                 return@withContext ApiResult.Failure(
-                    code = error.code ?: "API_ERROR",
-                    message = error.message ?: "Request failed",
+                    code = envelope.error ?: envelope.message ?: "API_ERROR",
+                    message = envelope.error ?: envelope.message ?: "Request failed",
                 )
             }
             val data = envelope.data
             if (data != null) ApiResult.Success(data)
             else ApiResult.Failure("EMPTY_RESPONSE", "The server returned no data")
         } catch (http: HttpException) {
-            // The API puts its error inside the envelope even for 4xx/5xx, so
+            // The API reports failures through the envelope even for 4xx/5xx, so
             // prefer that message over Retrofit's generic "HTTP 404".
             val parsed = http.response()?.errorBody()?.string()?.let { body ->
                 runCatching {
                     ApiClient.json.decodeFromString<Envelope<kotlinx.serialization.json.JsonElement>>(body)
                 }.getOrNull()
             }
-            val error = parsed?.error
+            val error = parsed?.error ?: parsed?.message
             ApiResult.Failure(
-                code = error?.code ?: "HTTP_${http.code()}",
-                message = error?.message ?: "Request failed (${http.code()})",
+                code = error ?: "HTTP_${http.code()}",
+                message = error ?: "Request failed (${http.code()})",
             )
         } catch (io: IOException) {
             ApiResult.Failure("OFFLINE", io.message ?: "Network unavailable")

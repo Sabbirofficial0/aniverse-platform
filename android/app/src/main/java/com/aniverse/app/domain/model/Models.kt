@@ -9,6 +9,16 @@ enum class MediaKind(val apiValue: String, val label: String) {
     companion object {
         fun fromApi(value: String?): MediaKind =
             entries.firstOrNull { it.apiValue.equals(value, ignoreCase = true) } ?: ANIME
+
+        /**
+         * Maps the upstream media type of the deployed AniVerse anime API onto the
+         * app's kind tabs: `movie` feeds the Movies catalog, `series` feeds the anime
+         * series catalog.
+         */
+        fun fromRenimeType(value: String?): MediaKind = when (value?.lowercase()) {
+            "movie" -> MediaKind.MOVIE
+            else -> MediaKind.ANIME
+        }
     }
 }
 

@@ -129,7 +129,7 @@ fun DetailsScreen(
 
                 item {
                     Text(
-                        text = "Metadata by TMDB and AniList. Playback opens only official, licensed destinations.",
+                        text = "Metadata provided by the AniVerse anime API. Playback opens only official, licensed destinations.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(20.dp)

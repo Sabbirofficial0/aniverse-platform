@@ -66,7 +66,7 @@ class DetailsViewModel(
                         )
                     )
 
-                    seasons.firstOrNull()?.let { loadEpisodes(it) }
+                    seasons.firstOrNull()?.let { loadEpisodes(mediaId, it.number) }
 
                     when (val sourcesResult = repository.sources(mediaId)) {
                         is ApiResult.Success -> _state.update { it.copy(sources = sourcesResult.value) }
@@ -82,12 +82,12 @@ class DetailsViewModel(
     fun selectSeason(season: Season) {
         if (season.id == _state.value.selectedSeason?.id) return
         _state.update { it.copy(selectedSeason = season, episodes = emptyList()) }
-        viewModelScope.launch { loadEpisodes(season) }
+        viewModelScope.launch { loadEpisodes(mediaId, season.number) }
     }
 
-    private suspend fun loadEpisodes(season: Season) {
+    private suspend fun loadEpisodes(mediaId: String, seasonNumber: Int) {
         _state.update { it.copy(episodesLoading = true) }
-        when (val result = repository.episodes(season.id)) {
+        when (val result = repository.episodes(mediaId, seasonNumber)) {
             is ApiResult.Success ->
                 _state.update { it.copy(episodes = result.value, episodesLoading = false) }
             is ApiResult.Failure ->

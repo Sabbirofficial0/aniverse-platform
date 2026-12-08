@@ -2,10 +2,17 @@ package com.aniverse.app.data.remote
 
 import com.aniverse.app.data.local.ProgressEntry
 import com.aniverse.app.data.remote.dto.Envelope
-import com.aniverse.app.data.remote.dto.EpisodeDto
-import com.aniverse.app.data.remote.dto.MediaDto
-import com.aniverse.app.data.remote.dto.SourcesDto
+import com.aniverse.app.data.remote.dto.RenimeCategoryData
+import com.aniverse.app.data.remote.dto.RenimeDetailsData
+import com.aniverse.app.data.remote.dto.RenimeEmbedData
+import com.aniverse.app.data.remote.dto.RenimeEpisodesData
+import com.aniverse.app.data.remote.dto.RenimeHomeData
+import com.aniverse.app.data.remote.dto.RenimeSearchData
 import com.aniverse.app.data.remote.dto.toDomain
+import com.aniverse.app.data.remote.dto.toEpisodes
+import com.aniverse.app.data.remote.dto.toMedia
+import com.aniverse.app.data.remote.dto.toSeasons
+import com.aniverse.app.data.remote.dto.toSources
 import com.aniverse.app.domain.model.MediaKind
 import com.aniverse.app.domain.model.SourceType
 import kotlinx.serialization.decodeFromString
@@ -16,9 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Contract tests against literal JSON captured from the backend. They fail if a
- * field is renamed on the server without updating the client, which is the one
- * class of bug unit tests can catch without an emulator.
+ * Contract tests against literal JSON captured from the deployed AniVerse anime
+ * API. They fail if a field is renamed on the server without updating the client,
+ * which is the one class of bug unit tests can catch without an emulator.
  */
 class DtoMappingTest {
 
@@ -29,115 +36,204 @@ class DtoMappingTest {
     }
 
     @Test
-    fun `decodes a media envelope and maps it to the domain model`() {
+    fun `decodes a successful search envelope and maps items to the domain`() {
         val payload = """
             {
+              "success": true,
               "data": {
-                "id": "anime:anilist:154587",
-                "kind": "ANIME",
-                "title": {
-                  "display": "Frieren: Beyond Journey's End",
-                  "romaji": "Sousou no Frieren",
-                  "native": "葬送のフリーレン"
-                },
-                "year": 2023,
-                "status": "FINISHED",
-                "format": "TV",
-                "synopsis": "A mage and her companions.",
-                "genres": ["Adventure", "Drama", "Fantasy"],
-                "score": { "value": 8.9, "source": "anilist", "votes": 210344 },
-                "artwork": {
-                  "poster": "https://image.tmdb.org/t/p/w500/poster.jpg",
-                  "backdrop": "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
-                  "logo": null,
-                  "color": "#2B3A55"
-                },
-                "seasonCount": 1,
-                "episodeCount": 28,
-                "runtimeMinutes": 24,
-                "adult": false,
-                "externalIds": { "anilist": 154587, "tmdb": 209867 }
+                "items": [
+                  {
+                    "id": "overgeared",
+                    "type": "series",
+                    "title": "Overgeared",
+                    "image": "https://img.watchanimeworld.net/overgeared.jpg"
+                  }
+                ]
               },
-              "meta": { "requestId": "req_123", "sources": ["anilist", "tmdb"], "degraded": false },
-              "error": null
+              "timestamp": "2026-12-07T13:00:00.000Z"
             }
         """.trimIndent()
 
-        val envelope = json.decodeFromString<Envelope<MediaDto>>(payload)
+        val envelope = json.decodeFromString<Envelope<RenimeSearchData>>(payload)
+        assertTrue(envelope.success)
         assertNull(envelope.error)
-        assertEquals("req_123", envelope.meta?.requestId)
-        assertTrue(envelope.meta?.sources?.contains("tmdb") == true)
+        assertEquals(1, envelope.data?.items?.size)
 
-        val media = requireNotNull(envelope.data).toDomain()
-        assertEquals("anime:anilist:154587", media.id)
+        val media = envelope.data!!.items.first().toDomain(MediaKind.ANIME)
+        assertEquals("overgeared", media.id)
         assertEquals(MediaKind.ANIME, media.kind)
-        assertEquals("Frieren: Beyond Journey's End", media.title)
-        assertEquals("Sousou no Frieren", media.originalTitle)
-        assertEquals(2023, media.year ?: 0)
-        assertEquals(8.9, media.score ?: 0.0, 0.001)
-        assertTrue(media.scoreLabel != null)
-        assertEquals(28, media.episodeCount ?: 0)
-        assertEquals(listOf("Adventure", "Drama", "Fantasy"), media.genres)
+        assertEquals("Overgeared", media.title)
+        assertEquals("https://img.watchanimeworld.net/overgeared.jpg", media.poster)
     }
 
     @Test
-    fun `decodes an episode and keeps null fields out of the UI`() {
+    fun `decodes a failed envelope into a typed failure`() {
         val payload = """
             {
-              "id": "anime:anilist:154587:s1:e2",
-              "seasonId": "anime:anilist:154587:s1",
-              "number": 2,
-              "absoluteNumber": 2,
-              "title": null,
-              "synopsis": null,
-              "airDate": "2023-10-06",
-              "runtimeMinutes": 24,
-              "still": "https://image.tmdb.org/t/p/w300/e2.jpg"
+              "success": false,
+              "error": "Failed to perform search",
+              "timestamp": "2026-12-07T13:00:00.000Z"
             }
         """.trimIndent()
 
-        val episode = json.decodeFromString<EpisodeDto>(payload).toDomain()
-        assertEquals("Episode 2", episode.title)
-        assertNull(episode.synopsis)
-        assertEquals("2023-10-06", episode.airDate)
+        val envelope = json.decodeFromString<Envelope<RenimeSearchData>>(payload)
+        assertTrue(!envelope.success)
+        assertEquals("Failed to perform search", envelope.error)
+        assertNull(envelope.data)
     }
 
     @Test
-    fun `maps only authorized source types`() {
+    fun `decodes home shelves and category pages`() {
+        val home = json.decodeFromString<Envelope<RenimeHomeData>>(
+            """
+            {
+              "success": true,
+              "data": {
+                "newestDrops": [
+                  {
+                    "id": "overgeared",
+                    "type": "series",
+                    "title": "Overgeared",
+                    "image": "https://img.watchanimeworld.net/overgeared.jpg",
+                    "season": "Season 1",
+                    "episodes": "EP:11"
+                  }
+                ],
+                "newAnimeArrivals": [],
+                "cartoonSeries": [],
+                "animeMovies": [],
+                "cartoonFilms": [],
+                "mostWatchedShows": [],
+                "mostWatchedFilms": []
+              },
+              "timestamp": "2026-12-07T13:00:00.000Z"
+            }
+            """.trimIndent()
+        )
+        assertTrue(home.success)
+        assertEquals(1, home.data?.newestDrops?.size)
+
+        val category = json.decodeFromString<Envelope<RenimeCategoryData>>(
+            """
+            {
+              "success": true,
+              "data": {
+                "currentPage": 2,
+                "totalPages": 15,
+                "items": [
+                  {
+                    "id": "firefly-wedding",
+                    "type": "series",
+                    "title": "Firefly Wedding",
+                    "image": "https://img.watchanimeworld.net/firefly.jpg"
+                  }
+                ]
+              },
+              "timestamp": "2026-12-07T13:00:00.000Z"
+            }
+            """.trimIndent()
+        )
+        assertEquals(2, category.data?.currentPage)
+        assertEquals(15, category.data?.totalPages)
+        assertEquals("firefly-wedding", category.data!!.items[0].toDomain(MediaKind.ANIME).id)
+    }
+
+    @Test
+    fun `decodes details and maps seasons and episodes`() {
         val payload = """
             {
-              "mediaId": "movie:tmdb:603",
-              "sources": [
-                {
-                  "id": "trailer:youtube:abc",
-                  "type": "TRAILER",
-                  "provider": "YouTube",
-                  "label": "Official trailer",
-                  "url": "https://www.youtube.com/watch?v=abc",
-                  "audio": "UNKNOWN",
-                  "requiresAuth": false,
-                  "license": "official-trailer"
-                },
-                {
-                  "id": "deeplink:tmdb:603:0",
-                  "type": "OFFICIAL_DEEPLINK",
-                  "provider": "Netflix",
-                  "label": "Watch on Netflix",
-                  "url": "https://www.netflix.com/title/1",
-                  "audio": "MULTI",
-                  "requiresAuth": true,
-                  "license": "official-provider"
-                }
-              ]
+              "success": true,
+              "data": {
+                "id": "overgeared",
+                "type": "series",
+                "postId": "1101",
+                "title": "Overgeared",
+                "image": "https://img.watchanimeworld.net/overgeared.jpg",
+                "background": "https://img.watchanimeworld.net/overgeared-bg.jpg",
+                "description": "A retired player returns to the game.",
+                "genres": ["Action", "Fantasy"],
+                "languages": ["Hindi"],
+                "duration": "24",
+                "year": "2024",
+                "recommended": [],
+                "seasonsList": [1, 2],
+                "episodesList": [
+                  {
+                    "id": "overgeared-3x1",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "The Return",
+                    "image": "https://img.watchanimeworld.net/overgeared-3x1.jpg"
+                  }
+                ]
+              },
+              "timestamp": "2026-12-07T13:00:00.000Z"
             }
         """.trimIndent()
 
-        val sources = json.decodeFromString<SourcesDto>(payload).sources.map { it.toDomain() }
-        assertEquals(2, sources.size)
-        assertEquals(SourceType.TRAILER, sources[0].type)
-        assertEquals(SourceType.OFFICIAL_DEEPLINK, sources[1].type)
-        assertTrue(sources.none { it.type == SourceType.OFFICIAL_EMBED })
-        assertTrue(sources[1].type.requiresAccount)
+        val details = json.decodeFromString<Envelope<RenimeDetailsData>>(payload).data!!
+        val media = details.toMedia()
+        assertEquals("overgeared", media.id)
+        assertEquals(MediaKind.ANIME, media.kind)
+        assertEquals("A retired player returns to the game.", media.synopsis)
+        assertEquals(2024, media.year ?: 0)
+        assertEquals(listOf("Action", "Fantasy"), media.genres)
+        assertEquals(2, media.seasonCount ?: 0)
+
+        val seasons = details.toSeasons()
+        assertEquals(2, seasons.size)
+        assertEquals(1, seasons[0].number)
+        assertEquals("Season 1", seasons[0].title)
+
+        val episodesPayload = """
+            {
+              "success": true,
+              "data": {
+                "id": "overgeared",
+                "postId": "1101",
+                "season": 1,
+                "episodes": [
+                  {
+                    "id": "overgeared-3x1",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "The Return",
+                    "image": "https://img.watchanimeworld.net/overgeared-3x1.jpg"
+                  }
+                ]
+              },
+              "timestamp": "2026-12-07T13:00:00.000Z"
+            }
+        """.trimIndent()
+        val episodes = json.decodeFromString<Envelope<RenimeEpisodesData>>(episodesPayload).data!!.toEpisodes()
+        assertEquals(1, episodes.size)
+        assertEquals("overgeared-3x1", episodes.first().id)
+        assertEquals("The Return", episodes.first().title)
+    }
+
+    @Test
+    fun `decodes embed servers and maps them to playback sources`() {
+        val payload = """
+            {
+              "success": true,
+              "data": {
+                "id": "overgeared",
+                "servers": [
+                  {
+                    "server": 1,
+                    "name": "Server 1",
+                    "url": "https://embed.example.com/episode/1"
+                  }
+                ]
+              },
+              "timestamp": "2026-12-07T13:00:00.000Z"
+            }
+        """.trimIndent()
+
+        val embed = json.decodeFromString<Envelope<RenimeEmbedData>>(payload).data!!
+        val sources = embed.toSources()
+        assertEquals(1, sources.size)
+        assertEquals("https://embed.example.com/episode/1", sources.first().url)
     }
 
     @Test

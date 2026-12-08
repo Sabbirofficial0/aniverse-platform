@@ -8,165 +8,204 @@ import com.aniverse.app.domain.model.Season
 import com.aniverse.app.domain.model.SourceType
 import kotlinx.serialization.Serializable
 
-@Serializable
-data class TitlesDto(
-    val display: String = "",
-    val english: String? = null,
-    val romaji: String? = null,
-    val native: String? = null
-)
-
-@Serializable
-data class ScoreDto(
-    val value: Double = 0.0,
-    val source: String? = null,
-    val votes: Int? = null
-)
-
-@Serializable
-data class ArtworkDto(
-    val poster: String? = null,
-    val backdrop: String? = null,
-    val logo: String? = null,
-    val color: String? = null
-)
-
-@Serializable
-data class MediaDto(
-    val id: String = "",
-    val kind: String = "ANIME",
-    val title: TitlesDto = TitlesDto(),
-    val year: Int? = null,
-    val status: String? = null,
-    val format: String? = null,
-    val synopsis: String? = null,
-    val genres: List<String> = emptyList(),
-    val score: ScoreDto? = null,
-    val artwork: ArtworkDto = ArtworkDto(),
-    val seasonCount: Int? = null,
-    val episodeCount: Int? = null,
-    val runtimeMinutes: Int? = null,
-    val confidence: Double? = null
-)
-
-@Serializable
-data class SeasonDto(
-    val id: String = "",
-    val mediaId: String = "",
-    val number: Int = 1,
-    val title: String = "",
-    val year: Int? = null,
-    val episodeCount: Int = 0,
-    val overview: String? = null,
-    val poster: String? = null
-)
-
-@Serializable
-data class EpisodeDto(
-    val id: String = "",
-    val seasonId: String = "",
-    val number: Int = 0,
-    val absoluteNumber: Int? = null,
-    val title: String? = null,
-    val synopsis: String? = null,
-    val airDate: String? = null,
-    val runtimeMinutes: Int? = null,
-    val still: String? = null
-)
-
-@Serializable
-data class SourceDto(
-    val id: String = "",
-    val type: String = "UNKNOWN",
-    val provider: String = "",
-    val label: String = "",
-    val url: String = "",
-    val audio: String? = null,
-    val quality: String? = null,
-    val requiresAuth: Boolean = false,
-    val license: String? = null
-)
-
-@Serializable
-data class SourcesDto(
-    val mediaId: String? = null,
-    val episodeId: String? = null,
-    val season: Int? = null,
-    val episode: Int? = null,
-    val sources: List<SourceDto> = emptyList()
-)
-
-@Serializable
-data class ApiErrorDto(
-    val code: String? = null,
-    val message: String? = null
-)
-
-@Serializable
-data class ApiMeta(
-    val page: Int? = null,
-    val perPage: Int? = null,
-    val total: Int? = null,
-    val sources: List<String> = emptyList(),
-    val degraded: Boolean = false,
-    val requestId: String? = null
-)
-
+/**
+ * Wire envelope of the deployed AniVerse anime API (Renime).
+ *
+ * Success: `{ "success": true, "data": …, "message": …, "timestamp": … }`
+ * Failure: `{ "success": false, "error": "…", "message": …, "timestamp": … }`
+ */
 @Serializable
 data class Envelope<T>(
+    val success: Boolean = true,
     val data: T? = null,
-    val meta: ApiMeta? = null,
-    val error: ApiErrorDto? = null
+    val error: String? = null,
+    val message: String? = null,
+    val timestamp: String? = null,
 )
 
-fun MediaDto.toDomain(): Media {
-    val displayTitle = title.display.ifBlank { title.romaji ?: title.english ?: title.native ?: "Untitled" }
-    val original = listOf(title.romaji, title.native, title.english)
-        .firstOrNull { !it.isNullOrBlank() && it != displayTitle }
-    return Media(
-        id = id,
-        kind = MediaKind.fromApi(kind),
-        title = displayTitle,
-        originalTitle = original,
-        synopsis = synopsis?.takeIf { it.isNotBlank() },
-        year = year,
-        poster = artwork.poster,
-        backdrop = artwork.backdrop,
-        score = score?.value?.takeIf { it > 0 },
-        genres = genres,
-        episodeCount = episodeCount,
-        seasonCount = seasonCount,
-        status = status,
-        format = format,
-        runtimeMinutes = runtimeMinutes
+@Serializable
+data class ProviderDto(
+    val id: String = "",
+    val name: String = "",
+    val baseUrl: String? = null,
+)
+
+@Serializable
+data class ProvidersData(
+    val default: String? = null,
+    val providers: List<ProviderDto> = emptyList(),
+)
+
+@Serializable
+data class HealthData(
+    val status: String? = null,
+    val uptime: Double? = null,
+    val defaultProvider: String? = null,
+    val providers: List<ProviderDto> = emptyList(),
+)
+
+/** A single title coming from the catalog / search endpoints. */
+@Serializable
+data class RenimeMediaRef(
+    val id: String = "",
+    val type: String = "series",
+    val title: String = "",
+    val image: String? = null,
+)
+
+@Serializable
+data class RenimeSearchData(
+    val items: List<RenimeMediaRef> = emptyList(),
+)
+
+@Serializable
+data class RenimeHomeItem(
+    val id: String = "",
+    val type: String = "series",
+    val title: String = "",
+    val image: String? = null,
+    val season: String? = null,
+    val episodes: String? = null,
+)
+
+@Serializable
+data class RenimeHomeData(
+    val newestDrops: List<RenimeHomeItem> = emptyList(),
+    val newAnimeArrivals: List<RenimeHomeItem> = emptyList(),
+    val cartoonSeries: List<RenimeHomeItem> = emptyList(),
+    val animeMovies: List<RenimeHomeItem> = emptyList(),
+    val cartoonFilms: List<RenimeHomeItem> = emptyList(),
+    val mostWatchedShows: List<RenimeHomeItem> = emptyList(),
+    val mostWatchedFilms: List<RenimeHomeItem> = emptyList(),
+)
+
+@Serializable
+data class RenimeEpisodeRef(
+    val id: String = "",
+    val season: Int? = null,
+    val episode: Int? = null,
+    val title: String? = null,
+    val image: String? = null,
+)
+
+@Serializable
+data class RenimeDetailsData(
+    val id: String = "",
+    val type: String = "series",
+    val postId: String? = null,
+    val title: String = "",
+    val image: String? = null,
+    val background: String? = null,
+    val description: String? = null,
+    val genres: List<String> = emptyList(),
+    val languages: List<String> = emptyList(),
+    val duration: String? = null,
+    val year: String? = null,
+    val recommended: List<RenimeMediaRef> = emptyList(),
+    val seasonsList: List<Int>? = null,
+    val seasons: List<Int>? = null,
+    val episodesList: List<RenimeEpisodeRef> = emptyList(),
+) {
+    /** The scrape returns the season numbers under both keys for series. */
+    val resolvedSeasons: List<Int> get() = seasonsList ?: seasons ?: emptyList()
+}
+
+@Serializable
+data class RenimeEpisodesData(
+    val id: String? = null,
+    val postId: String? = null,
+    val season: Int? = null,
+    val episodes: List<RenimeEpisodeRef> = emptyList(),
+)
+
+@Serializable
+data class RenimeEmbedServer(
+    val server: Int? = null,
+    val name: String? = null,
+    val url: String? = null,
+)
+
+@Serializable
+data class RenimeEmbedData(
+    val id: String? = null,
+    val servers: List<RenimeEmbedServer> = emptyList(),
+)
+
+@Serializable
+data class RenimeCategoryData(
+    val currentPage: Int = 1,
+    val totalPages: Int = 1,
+    val items: List<RenimeMediaRef> = emptyList(),
+)
+
+fun RenimeMediaRef.toDomain(kind: MediaKind): Media = Media(
+    id = id,
+    kind = kind,
+    title = title.ifBlank { "Untitled" },
+    originalTitle = null,
+    synopsis = null,
+    year = null,
+    poster = image,
+    backdrop = image,
+    score = null,
+    genres = emptyList(),
+    episodeCount = null,
+    seasonCount = null,
+    status = null,
+    format = null,
+    runtimeMinutes = null,
+)
+
+fun RenimeDetailsData.toMedia(): Media = Media(
+    id = id.ifBlank { postId.orEmpty() },
+    kind = MediaKind.fromRenimeType(type),
+    title = title.ifBlank { "Untitled" },
+    originalTitle = null,
+    synopsis = description?.takeIf { it.isNotBlank() },
+    year = year?.toIntOrNull(),
+    poster = image,
+    backdrop = background?.takeIf { it.isNotBlank() } ?: image,
+    score = null,
+    genres = genres,
+    episodeCount = if (episodesList.isEmpty()) null else episodesList.size,
+    seasonCount = resolvedSeasons.size.takeIf { it > 0 },
+    status = null,
+    format = if (type.equals("movie", ignoreCase = true)) "Movie" else "TV",
+    runtimeMinutes = duration?.toIntOrNull(),
+)
+
+fun RenimeDetailsData.toSeasons(): List<Season> = resolvedSeasons.map { number ->
+    Season(
+        id = "${id.ifBlank { postId.orEmpty() }}#season=$number",
+        mediaId = id.ifBlank { postId.orEmpty() },
+        number = number,
+        title = "Season $number",
+        episodeCount = episodesList.count { it.season == number },
+        poster = null,
     )
 }
 
-fun SeasonDto.toDomain(): Season = Season(
-    id = id,
-    mediaId = mediaId,
-    number = number,
-    title = title.ifBlank { "Season $number" },
-    episodeCount = episodeCount,
-    poster = poster
-)
+fun RenimeEpisodesData.toEpisodes(): List<Episode> = episodes.map { episode ->
+    Episode(
+        id = episode.id,
+        seasonId = episode.season?.toString().orEmpty(),
+        number = episode.episode ?: 0,
+        title = episode.title?.takeIf { it.isNotBlank() } ?: "Episode ${episode.episode ?: 0}",
+        synopsis = null,
+        airDate = null,
+        runtimeMinutes = null,
+        still = episode.image,
+    )
+}
 
-fun EpisodeDto.toDomain(): Episode = Episode(
-    id = id,
-    seasonId = seasonId,
-    number = number,
-    title = title?.takeIf { it.isNotBlank() } ?: "Episode $number",
-    synopsis = synopsis?.takeIf { it.isNotBlank() },
-    airDate = airDate,
-    runtimeMinutes = runtimeMinutes,
-    still = still
-)
-
-fun SourceDto.toDomain(): PlaybackSource = PlaybackSource(
-    id = id,
-    type = SourceType.fromWire(type),
-    provider = provider,
-    label = label.ifBlank { provider },
-    url = url,
-    requiresAuth = requiresAuth
-)
+fun RenimeEmbedData.toSources(): List<PlaybackSource> = servers.mapNotNull { server ->
+    val url = server.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+    PlaybackSource(
+        id = "embed-${server.server ?: 0}",
+        type = SourceType.OFFICIAL_DEEPLINK,
+        provider = server.name?.takeIf { it.isNotBlank() } ?: "Provider",
+        label = server.name?.takeIf { it.isNotBlank() } ?: "Watch now",
+        url = url,
+        requiresAuth = false,
+    )
+}
