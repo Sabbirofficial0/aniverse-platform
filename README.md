@@ -1,73 +1,84 @@
-# AniVerse Platform (Android + independent backend)
+# Starlit Anime Voyage
 
-This is a **new, standalone project**. It is intentionally not part of
-`starlit-anime-voyage` (the existing AniVerse website) and shares no code,
-database, deployment or Cloudflare account with it. The website repo is
-untouched.
+Create a complete, modern, responsive Anime Website using ONLY the Renime-API.
 
-| Folder | What it is |
-| --- | --- |
-| `docs/01-repository-analysis.md` | Read-only audit of the three reference repositories: architecture, dependencies, API shapes, licenses. |
-| `docs/02-architecture-and-plan.md` | Target architecture, API contract, domain model, playback/compliance design, phased plan. |
-| `docs/03-api.md` | The `/v1` contract as implemented: endpoints, ids, envelope, errors, degradation. |
-| `backend/` | AniVerse API — Cloudflare Worker, AniList + TMDB metadata, authorized sources only. |
-| `android/` | Fresh Kotlin / Jetpack Compose app: Home, Search, Details, Library, Player. |
+GitHub Repository:
 
-## Status
+https://github.com/itzzzDark/Renime-API.git
 
-| Piece | State |
-| --- | --- |
-| Backend (Workers + D1) | `/v1` implemented: health, search, trending, discover, genres, media, seasons, episodes, sources, attribution. 41 Vitest tests, `tsc --noEmit` clean. |
-| Android app | Compose UI, Retrofit client, DataStore library, Media3 player, unit tests. Builds in CI; no APK has been built on this machine (no Android SDK). |
-| Deployment | Not deployed. `wrangler`/`workerd` cannot run on Android/Termux — deploy from CI or a desktop. |
+First, inspect the repository and understand how its API works. Then integrate the API into the website.
 
-## Ground rules
+Requirements:
 
-1. **No copying.** Two of the three reference repositories have no license
-   (all rights reserved). Patterns may be studied and re-implemented; source
-   code, CSS, assets and bundled SDKs may not be copied.
-2. **No scraping of streaming sites.** The reference APIs exist to scrape
-   unlicensed hosts. AniVerse consumes official metadata APIs (AniList, TMDB)
-   and only plays content from authorized sources.
-3. **No coupling to the website.** Separate repo, separate database, separate
-   deploy target, separate secrets.
+- Use the API for all anime data.
 
-## Playback policy
+- Automatically fetch anime from the API.
 
-The API never resolves a stream. `/v1/.../sources` returns only:
+- Homepage with anime posters and banners.
 
-- `TRAILER` — official YouTube trailers,
-- `OFFICIAL_EMBED` — a licensed provider embed, when one exists,
-- `OFFICIAL_DEEPLINK` — links to Crunchyroll, Netflix, Prime Video, HIDIVE,
-  Disney+, Hulu, Apple TV+, Bilibili, iQIYI, Viu, WeTV.
+- Trending anime section.
 
-Jellyfin/Plex is a bring-your-own-server option in the client. There is no
-HLS proxy, no embed extractor and no scraper; `backend/test/sources.test.ts`
-fails if an unlicensed host is ever allowlisted.
+- Latest anime section.
 
-## Quick start
+- Anime search functionality.
 
-```bash
-# backend
-cd backend
-pnpm install
-cp .dev.vars.example .dev.vars      # TMDB_TOKEN
-pnpm test                           # 41 tests, no network
-pnpm typecheck
-pnpm dev                            # needs wrangler/workerd (not on Android)
+- Anime details pages.
 
-# android
-cd ../android
-echo "aniverse.api.base.url=https://aniverse-api.example.workers.dev/" >> local.properties
-./gradlew assembleDebug             # needs an Android SDK
+- Anime genres and categories.
+
+- Anime seasons and episode lists.
+
+- Anime information, descriptions and ratings.
+
+- Episode selection.
+
+- Responsive video player using available API sources.
+
+- Dark modern anime-themed UI.
+
+- Beautiful mobile-friendly design.
+
+- Loading animations and error handling.
+
+IMPORTANT:
+
+- Do not manually add anime data.
+
+- Do not use another anime API.
+
+- Do not create fake anime content.
+
+- Do not use static demo data.
+
+- Use only actual data returned by Renime-API.
+
+- Automatically display new anime when available through the API.
+
+- Use the actual API endpoints and response structures found in the GitHub repository.
+
+- Make every feature functional.
+
+Build the complete website, not just a homepage design. Connect everything to Renime-API and make it work.
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://starlit-anime-voyage.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/64fa8be2-6b94-47b2-a1e9-f097231be63b).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
 ```
-
-Deploy steps, AniList relay notes and the TMDB key format are in
-[`backend/README.md`](backend/README.md). App architecture is in
-[`android/README.md`](android/README.md).
-
-## Attribution
-
-This product uses the TMDB API but is not endorsed or certified by TMDB.
-Metadata provided by AniList (https://anilist.co). Both notices are served by
-`GET /v1/attribution` and shown on the details screen.
